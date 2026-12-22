@@ -36,7 +36,7 @@ Web font decoding (WOFF, WOFF2) is portable and lives in YurbaHTML (`yurba/html/
 ## The device
 
 Drawing uses YurbaDisplay's device (`yurba::display::draw::device`): its backends, adapter choice, WARP fallback and
-lost-device generations are described in YurbaDisplay's [Architecture](../../YurbaDisplay/docs/04-architecture.md#drawing-on-direct2d).
+lost-device generations are described in YurbaDisplay's [Architecture](https://github.com/Yurba-Studio/yurba-display/blob/main/docs/04-architecture.md#drawing-on-direct2d).
 Every GPU resource here is tagged with the generation it was made in, and resources of an older one are never used.
 
 ## COM

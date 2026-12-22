@@ -19,7 +19,7 @@ sources pull in `winspool` and `comdlg32` with `#pragma comment(lib)`.
 | YurbaDisplay | the workspace's | the sibling folder `..\YurbaDisplay`, or downloaded: the drawing device |
 
 Without the sibling projects, they are downloaded from GitHub (see
-[Build system](../../YurbaHTML/docs/06-build-system.md#how-projects-find-each-other)). The library needs neither V8 nor
+[Build system](https://github.com/Yurba-Studio/yurba-html/blob/main/docs/06-build-system.md#how-projects-find-each-other)). The library needs neither V8 nor
 ANGLE. VP8 and VP9 in WebCodecs need the "VP9 Video Extensions" package at run time.
 
 ## Building from source
@@ -34,7 +34,7 @@ Run it from a "Developer PowerShell for VS 2026" of the architecture you build (
 environment itself. The output is `build\<preset>\yurba-html-render.lib` and `build\<preset>\YurbaHTML-RenderConfig.cmake`.
 
 The presets are the same as in every Yurba project: `x64-release`, `x64-lite`, `x86-lite`, `x64-debug`,
-`x64-memcheck`, `x64-fuzzer`, `x64-ltcg` (see [Build system](../../YurbaHTML/docs/06-build-system.md#presets)). Every
+`x64-memcheck`, `x64-fuzzer`, `x64-ltcg` (see [Build system](https://github.com/Yurba-Studio/yurba-html/blob/main/docs/06-build-system.md#presets)). Every
 preset uses the DLL release CRT ([`/MD`](https://learn.microsoft.com/en-us/cpp/build/reference/md-mt-ld-use-run-time-library),
 in Debug too); a program that links the library must use the same CRT. The code and the headers are C++23.
 

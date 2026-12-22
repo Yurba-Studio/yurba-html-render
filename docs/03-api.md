@@ -1,12 +1,12 @@
 # API
 
 Everything is in namespace `yurba::html::render`, printing in `yurba::html::render::print`. `draw` is YurbaDisplay's
-`yurba::display::draw` (see its [Drawing](../../YurbaDisplay/docs/06-draw.md)); `IDWrite` types are
+`yurba::display::draw` (see its [Drawing](https://github.com/Yurba-Studio/yurba-display/blob/main/docs/06-draw.md)); `IDWrite` types are
 [DirectWrite](https://learn.microsoft.com/en-us/windows/win32/directwrite/direct-write-portal) ones.
 
 ## `yurba::html::render::container`
 
-`yurba/html/render/container.h`. A `yurba::html::document_container` (see the YurbaHTML [API](../../YurbaHTML/docs/03-api.md))
+`yurba/html/render/container.h`. A `yurba::html::document_container` (see the YurbaHTML [API](https://github.com/Yurba-Studio/yurba-html/blob/main/docs/03-api.md))
 that implements fonts and text, drawing, images and SVG, layers and filters, `<canvas>`, video frames (`draw_media`),
 `create_element`, `get_media_features` (always `screen`), `get_language` and `link`. It stays
 abstract: the host implements `load_image` (starting a download), `import_css`, `get_viewport`, `set_caption`,
