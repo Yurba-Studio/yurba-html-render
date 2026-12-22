@@ -163,6 +163,7 @@ namespace yurba::html::render
 			start_figure(first);
 
 		if(sweep == 0) return;
+
 		if(rx == 0 || ry == 0)
 		{
 			add_line(apply(e, std::cos(start + sweep), std::sin(start + sweep)));
@@ -268,5 +269,37 @@ namespace yurba::html::render
 			if(!f.segments.empty()) ret.add_figure(f);
 		}
 		return ret;
+	}
+
+	std::optional<draw::rect> canvas_path::rectangle() const
+	{
+		const draw::path::figure* only = nullptr;
+		for(const auto& f : m_figures)
+		{
+			if(f.segments.empty()) continue;
+			if(only) return std::nullopt;
+			only = &f;
+		}
+		if(!only || only->segments.size() < 3 || only->segments.size() > 4) return std::nullopt;
+
+		// four corners and maybe the first one again
+		draw::point p[5] = {only->start, {}, {}, {}, only->start};
+		for(size_t i = 0; i < only->segments.size(); i++)
+		{
+			if(only->segments[i].kind != draw::path::segment::line) return std::nullopt;
+			p[i + 1] = only->segments[i].p[0];
+		}
+
+		auto same = [](float a, float b)
+		{
+			return std::abs(a - b) < 1e-3f;
+		};
+		if(!same(p[4].x, p[0].x) || !same(p[4].y, p[0].y)) return std::nullopt;
+
+		const bool down_first = same(p[0].x, p[1].x) && same(p[1].y, p[2].y) && same(p[2].x, p[3].x) && same(p[3].y, p[0].y);
+		const bool across_first = same(p[0].y, p[1].y) && same(p[1].x, p[2].x) && same(p[2].y, p[3].y) && same(p[3].x, p[0].x);
+		if(!down_first && !across_first) return std::nullopt;
+
+		return draw::rect{std::min(p[0].x, p[2].x), std::min(p[0].y, p[2].y), std::max(p[0].x, p[2].x), std::max(p[0].y, p[2].y)};
 	}
 } // namespace yurba::html::render

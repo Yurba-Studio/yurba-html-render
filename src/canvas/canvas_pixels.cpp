@@ -80,6 +80,7 @@ namespace yurba::html::render
 		const int skip = call.op == html::canvas_op_draw_image ? 0 : 1;
 		const double* a = call.num + skip;
 		const int count = call.count - skip;
+
 		box from = {0, 0, source.width, source.height};
 		box to = {a[0], a[1], source.width, source.height};
 		if(count == 4)
@@ -97,6 +98,7 @@ namespace yurba::html::render
 		{
 			return static_cast<float>(v);
 		};
+
 		// the bitmap can be smaller than the image
 		const double kx = source.bitmap->width() / std::max(1.0, source.width);
 		const double ky = source.bitmap->height() / std::max(1.0, source.height);
@@ -175,8 +177,14 @@ namespace yurba::html::render
 	void canvas::clear()
 	{
 		reset();
+		clear_pixels();
+	}
+
+	void canvas::clear_pixels()
+	{
 		if(!begin()) return;
 
+		pop_clips(0); // the next begin() puts them back
 		m_dc->set_transform({});
 		m_dc->clear(clear_color());
 	}

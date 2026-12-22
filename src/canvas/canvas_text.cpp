@@ -161,6 +161,7 @@ namespace yurba::html::render
 	{
 		const double* n = call.num;
 		const render::font_metrics& m = font.metrics();
+
 		text_line line;
 		line.fill = call.op == html::canvas_op_fill_text;
 		line.width = font.text_width(call.text.c_str());
@@ -227,6 +228,7 @@ namespace yurba::html::render
 		const double room = line.ascent + line.descent + m_state.line_width + 2;
 		const draw::rect area = m_state.transform.bounds(
 			{f(line.left - room), f(line.baseline - room - line.ascent), f(line.left + line.width + room), f(line.baseline + room)});
+
 		if(line.fill)
 		{
 			const draw::paint brush = brush_of(m_state.fill, &area);

@@ -14,6 +14,7 @@ namespace yurba::html::render
 		image_ptr decode_pixels(const std::string& data, uint32_t* into, int into_width, int into_height)
 		{
 			image_ptr img;
+
 			auto buffer = [&](uint32_t width, uint32_t height) -> void*
 			{
 				const int w = static_cast<int>(width);
@@ -23,6 +24,7 @@ namespace yurba::html::render
 				img = std::make_shared<image>(w, h);
 				return img->pixels();
 			};
+
 			return display::decode_image_to(data.data(), data.size(), display::pixel_format::pbgra8, buffer) ? img : nullptr;
 		}
 

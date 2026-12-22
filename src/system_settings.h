@@ -10,6 +10,6 @@ namespace yurba::html::render
 	// dark theme, animations, high contrast
 	void read_system_media(html::media_features& media);
 
-	// text-transform in the user's language
+	// text-transform, in no locale's rules
 	std::string transformed_text(const std::string& text, html::text_transform transform);
 } // namespace yurba::html::render

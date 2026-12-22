@@ -93,6 +93,7 @@ namespace yurba::html::render
 				// Korean
 				{L"Malgun Gothic", L"Batang", L"Malgun Gothic", L"GulimChe"},
 			};
+
 			if(script <= 0 || script >= static_cast<int>(std::size(fonts)) || generic == no_generic_font) return nullptr;
 			return fonts[script][generic];
 		}
@@ -139,6 +140,7 @@ namespace yurba::html::render
 
 		const family_alias* missing = nullptr;
 		int missing_order = 0;
+
 		html::string_vector names;
 		html::split_string(family_list, names, ",", "", "\"'");
 		int order = -1;
@@ -210,6 +212,7 @@ namespace yurba::html::render
 		html::font_style want = style;
 		if(std::none_of(ret.begin(), ret.end(), [&](const auto* f) { return f->style == style; }))
 			want = style == html::font_style_italic ? html::font_style_normal : html::font_style_italic;
+
 		std::erase_if(ret, [&](const auto* f) { return f->style != want; });
 
 		int best = INT_MAX;

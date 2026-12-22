@@ -98,6 +98,9 @@ namespace yurba::html::render
 	{
 		ctx.pop_clips(0);
 
+		// the last one is the context's own
+		if(ctx.targets.size() <= 1) return {};
+
 		draw_context::target t = ctx.targets.back();
 		ctx.targets.pop_back();
 		ctx.dc().set_target(ctx.current().bitmap.get());
@@ -202,6 +205,7 @@ namespace yurba::html::render
 		l.mask_group = false;
 
 		const draw_context::target group = end_group(ctx);
+		if(!group.bitmap) return;
 
 		const auto& cur = ctx.current();
 		const draw::point at = {group.x - cur.x, group.y - cur.y};
@@ -236,6 +240,12 @@ namespace yurba::html::render
 		draw_context::target mask;
 		if(l.mask_started) mask = end_group(ctx);
 		const draw_context::target content = end_group(ctx);
+
+		if(!content.bitmap)
+		{
+			m_pool.give_back(ctx, mask.bitmap);
+			return;
+		}
 
 		if(plain)
 		{
@@ -285,7 +295,7 @@ namespace yurba::html::render
 	html::filter_draw layer_stack::push_filter(draw_context& ctx, const html::css_filter& filter, const html::position& bounds,
 	                                           const void* key, uint64_t version)
 	{
-		const float margin = filter_margin(filter, ctx.scale());
+		const float margin = filter_margin(filter, ctx.world);
 		const draw::rect area = device_area(ctx, &bounds, margin);
 
 		layer l;
@@ -356,7 +366,9 @@ namespace yurba::html::render
 	void layer_stack::draw_filtered(draw_context& ctx, const layer& l)
 	{
 		const draw_context::target content = end_group(ctx);
-		std::shared_ptr<draw::image> result = filter_image(ctx.dc(), content.bitmap, l.filter, ctx.scale());
+		if(!content.bitmap) return;
+
+		std::shared_ptr<draw::image> result = filter_image(ctx.dc(), content.bitmap, l.filter, ctx.world);
 
 		// ancestor clips apply to the filtered result
 		m_clips.sync(ctx);

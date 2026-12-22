@@ -1,6 +1,7 @@
 #pragma once
 #include <yurba/html/render/base.h>
 #include <yurba/html/sfnt.h>
+#include <atomic>
 #include <condition_variable>
 #include <functional>
 #include <limits>
@@ -297,6 +298,9 @@ namespace yurba::html::render
 			font_metrics m_metrics;
 			std::unordered_map<std::string, shaped> m_shaped;
 			std::unordered_map<std::string, float> m_widths;
+			// some of them were made without a web font file still downloading, when web_loads was this
+			bool m_provisional = false;
+			uint64_t m_provisional_at = 0;
 
 			// font.cpp
 			face* web_face_at(size_t index);
@@ -312,6 +316,8 @@ namespace yurba::html::render
 			                    double* font_descent = nullptr) const;
 
 			// font_shaping.cpp
+			// forgets the provisional texts once a file has arrived
+			void drop_provisional();
 			const shaped& get_shaped(const std::string& text);
 			void shape(const std::wstring& text, shaped& out);
 			void shape_run(const wchar_t* text, UINT32 len, face* fc, shaped& out);
@@ -382,6 +388,8 @@ namespace yurba::html::render
 			uint64_t web_clock = 0;
 			std::recursive_mutex web_lock;
 			std::condition_variable_any web_loaded;
+			// downloads finished
+			std::atomic<uint64_t> web_loads{0};
 			// web_lock held
 			void trim_web_instances();
 			void forget_failed_web_fonts();

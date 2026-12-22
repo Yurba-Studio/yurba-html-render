@@ -105,6 +105,7 @@ namespace yurba::html::render
 
 		std::lock_guard<std::mutex> guard(m_lock);
 		m_used_ms = GetTickCount64();
+
 		const bool usable = m_bitmap && m_generation == generation;
 		if(usable && !m_dirty) return m_bitmap;
 

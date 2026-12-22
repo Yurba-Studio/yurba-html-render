@@ -31,6 +31,8 @@ namespace yurba::html::render
 
 			// none without a figure that draws something
 			std::optional<draw::path> geometry(draw::fill_rule rule) const;
+			// the path if it is one upright rectangle
+			std::optional<draw::rect> rectangle() const;
 
 		private:
 			std::vector<draw::path::figure> m_figures;

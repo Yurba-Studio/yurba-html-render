@@ -24,6 +24,7 @@ namespace yurba::html::render
 		for(const wchar_t* name : {L"Times New Roman", L"Arial", L"Segoe UI"})
 		{
 			if(m_primary) break;
+
 			m_family = name;
 			m_primary = ctx.system_face(name, m_weight, m_style, m_stretch);
 		}
@@ -31,6 +32,7 @@ namespace yurba::html::render
 		for(size_t i = 1; i < families.size(); i++)
 		{
 			if(families[i].name == m_family) continue;
+
 			system_entry e;
 			e.order = families[i].order;
 			e.name = families[i].name;
@@ -53,6 +55,7 @@ namespace yurba::html::render
 	{
 		std::lock_guard<std::mutex> guard(m_lock);
 		m_features.clear();
+
 		for(size_t pos = 0; pos < features.size();)
 		{
 			const size_t end = std::min(features.find(',', pos), features.size());
@@ -150,6 +153,7 @@ namespace yurba::html::render
 
 		m_metrics.x_height = dm.xHeight ? dm.xHeight * scale : m_size * 0.5;
 		m_metrics.ch_width = m_size * 0.5;
+
 		const UINT32 zero = '0';
 		UINT16 glyph = 0;
 		DWRITE_GLYPH_METRICS gm{};
@@ -234,6 +238,8 @@ namespace yurba::html::render
 	double font::text_width(const char* utf8)
 	{
 		std::lock_guard<std::mutex> guard(m_lock);
+		if(m_provisional) drop_provisional();
+
 		auto it = m_widths.find(utf8);
 		if(it != m_widths.end()) return it->second;
 

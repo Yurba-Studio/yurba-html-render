@@ -41,6 +41,9 @@ namespace yurba::html::render
 						double width = 0;
 
 						bool rounded() const { return radius_x != 0 && radius_y != 0; }
+
+						// no curve is left at these distances from the outer edges
+						bool sharp_at(double x, double y) const { return radius_x <= x || radius_y <= y; }
 				};
 
 				real_side_t real_side = left_side;
@@ -64,8 +67,8 @@ namespace yurba::html::render
 				double m_bottom;
 
 				path_builder outline() const;
-				// along the side, at a distance from its outer edge
-				path_builder line(double offset, double top_offset, double bottom_offset) const;
+				// along the side, at a distance from its outer edge, for a stroke of line_width
+				path_builder line(double offset, double top_offset, double bottom_offset, double line_width) const;
 				// at part of the width, the same part of the joining sides' widths at the corners
 				path_builder line_at(double part) const;
 				void stroke(const path_builder& p, const html::web_color& c, double line_width, draw::cap cap = draw::cap::flat,
@@ -91,7 +94,11 @@ namespace yurba::html::render
 				const double y = m_top + top_corner.radius_y;
 				const double start = pi;
 				const double end = start + pi / 2.0 / (top_corner.width / width + 1.0);
-				p.arc(x, y, top_corner.radius_x - width, top_corner.radius_y - width + (width - top_corner.width), start, end, false);
+
+				if(top_corner.sharp_at(width, top_corner.width))
+					p.move_to(m_left + width, m_top + top_corner.width);
+				else
+					p.arc(x, y, top_corner.radius_x - width, top_corner.radius_y - top_corner.width, start, end, false);
 				p.arc(x, y, top_corner.radius_x, top_corner.radius_y, end, start, true);
 			}
 			else
@@ -108,8 +115,10 @@ namespace yurba::html::render
 				const double start = end - pi / 2.0 / (bottom_corner.width / width + 1.0);
 				p.line_to(m_left, y);
 				p.arc(x, y, bottom_corner.radius_x, bottom_corner.radius_y, end, start, true);
-				p.arc(x, y, bottom_corner.radius_x - width, bottom_corner.radius_y - width + (width - bottom_corner.width), start, end,
-				      false);
+				if(bottom_corner.sharp_at(width, bottom_corner.width))
+					p.line_to(m_left + width, m_bottom - bottom_corner.width);
+				else
+					p.arc(x, y, bottom_corner.radius_x - width, bottom_corner.radius_y - bottom_corner.width, start, end, false);
 			}
 			else
 			{
@@ -121,28 +130,35 @@ namespace yurba::html::render
 			return p;
 		}
 
-		path_builder side_painter::line(double offset, double top_offset, double bottom_offset) const
+		path_builder side_painter::line(double offset, double top_offset, double bottom_offset, double line_width) const
 		{
+			// a curve the stroke is wider than leaves gaps at its inner edge: the line is straight there, the outline rounds it
+			const double part = line_width / width / 2;
+			auto curved = [&](const corner& c, double corner_offset)
+			{
+				return c.rounded() && !c.sharp_at(offset + line_width / 2, corner_offset + c.width * part);
+			};
+
 			path_builder p;
-			if(top_corner.rounded())
+			if(curved(top_corner, top_offset))
 			{
 				const double end = pi;
 				const double start = end + pi / 2.0 / (top_corner.width / width + 1.0);
 				p.arc(m_left + top_corner.radius_x, m_top + top_corner.radius_y, top_corner.radius_x - offset,
-				      top_corner.radius_y - offset + (offset - top_offset), start, end, true);
+				      top_corner.radius_y - top_offset, start, end, true);
 			}
 			else
 			{
 				p.move_to(m_left + offset, m_top);
 			}
 
-			if(bottom_corner.rounded())
+			if(curved(bottom_corner, bottom_offset))
 			{
 				const double start = pi;
 				const double end = start - pi / 2.0 / (bottom_corner.width / width + 1.0);
 				p.line_to(m_left + offset, m_bottom - bottom_corner.radius_y);
 				p.arc(m_left + bottom_corner.radius_x, m_bottom - bottom_corner.radius_y, bottom_corner.radius_x - offset,
-				      bottom_corner.radius_y - offset + (offset - bottom_offset), start, end, true);
+				      bottom_corner.radius_y - bottom_offset, start, end, true);
 			}
 			else
 			{
@@ -153,7 +169,7 @@ namespace yurba::html::render
 
 		path_builder side_painter::line_at(double part) const
 		{
-			return line(width * part, top_corner.width * part, bottom_corner.width * part);
+			return line(width * part, top_corner.width * part, bottom_corner.width * part, width);
 		}
 
 		void side_painter::stroke(const path_builder& p, const html::web_color& c, double line_width, draw::cap cap,
@@ -228,8 +244,9 @@ namespace yurba::html::render
 			const double w = width / 3.0;
 			const double top = top_corner.width;
 			const double bottom = bottom_corner.width;
-			stroke(line(w / 2.0, top / 6.0, bottom / 6.0), color, w);
-			stroke(line(width - w / 2.0, top - top / 6.0, bottom - bottom / 6.0), color, w);
+
+			stroke(line(w / 2.0, top / 6.0, bottom / 6.0, w), color, w);
+			stroke(line(width - w / 2.0, top - top / 6.0, bottom - bottom / 6.0, w), color, w);
 		}
 
 		void side_painter::draw_inset_outset(bool inset)
@@ -257,8 +274,8 @@ namespace yurba::html::render
 			const double top = top_corner.width;
 			const double bottom = bottom_corner.width;
 			const bool dark_outside = lit() == groove;
-			stroke(line(w / 2.0, top / 4.0, bottom / 4.0), dark_outside ? dark : light, w);
-			stroke(line(width - w / 2.0, top - top / 4.0, bottom - bottom / 4.0), dark_outside ? light : dark, w);
+			stroke(line(w / 2.0, top / 4.0, bottom / 4.0, w), dark_outside ? dark : light, w);
+			stroke(line(width - w / 2.0, top - top / 4.0, bottom - bottom / 4.0, w), dark_outside ? light : dark, w);
 		}
 
 		void side_painter::draw()
@@ -344,6 +361,7 @@ namespace yurba::html::render
 				draw::rect d = snapped(m.bounds(r));
 				if(d.right <= d.left) d.right = d.left + 1;
 				if(d.bottom <= d.top) d.bottom = d.top + 1;
+
 				dc.set_transform({});
 				dc.fill_rect(d, brush);
 				dc.set_transform(m);
@@ -483,9 +501,11 @@ namespace yurba::html::render
 
 		const std::pair<const html::border*, double> sides[4] = {
 			{&borders.left, w.left}, {&borders.top, w.top}, {&borders.right, w.right}, {&borders.bottom, w.bottom}};
+
 		bool solid = true;
 		bool same_color = true;
 		const html::web_color* color = nullptr;
+
 		for(const auto& [side, width] : sides)
 		{
 			if(width == 0) continue;

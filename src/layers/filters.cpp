@@ -102,7 +102,13 @@ namespace yurba::html::render
 			return e;
 		}
 
-		draw::effect_ptr drop_shadow_effect(draw::context& dc, draw::image* input, const filter_function& fn, double scale)
+		// what a circle's radius is multiplied by; a blur has one for both directions
+		float mean_scale(const draw::matrix& m)
+		{
+			return std::sqrt(std::fabs(m.m11 * m.m22 - m.m12 * m.m21));
+		}
+
+		draw::effect_ptr drop_shadow_effect(draw::context& dc, draw::image* input, const filter_function& fn, const draw::matrix& world)
 		{
 			draw::effect_ptr shadow = dc.create_effect(draw::effect::kind::shadow);
 			draw::effect_ptr move = dc.create_effect(draw::effect::kind::affine);
@@ -110,11 +116,13 @@ namespace yurba::html::render
 			if(!shadow || !move || !over) return nullptr;
 
 			shadow->set_input(0, input);
-			shadow->set_blur(static_cast<float>(fn.blur.val() / 2 * scale));
+			shadow->set_blur(static_cast<float>(fn.blur.val() / 2 * mean_scale(world)));
 			shadow->set_shadow_color(render::color(fn.color));
 
 			move->set_input(0, shadow.get());
-			move->set_affine(draw::matrix::translation(static_cast<float>(fn.x.val() * scale), static_cast<float>(fn.y.val() * scale)),
+			const float x = static_cast<float>(fn.x.val());
+			const float y = static_cast<float>(fn.y.val());
+			move->set_affine(draw::matrix::translation(x * world.m11 + y * world.m21, x * world.m12 + y * world.m22),
 			                 draw::interpolation::linear);
 
 			over->set_input(0, move.get());
@@ -123,7 +131,7 @@ namespace yurba::html::render
 		}
 
 		// null: the function changes nothing, or the effect can't be made
-		draw::effect_ptr function_effect(draw::context& dc, draw::image* input, const filter_function& fn, double scale)
+		draw::effect_ptr function_effect(draw::context& dc, draw::image* input, const filter_function& fn, const draw::matrix& world)
 		{
 			switch(fn.kind)
 			{
@@ -135,7 +143,7 @@ namespace yurba::html::render
 				if(!e) return nullptr;
 
 				e->set_input(0, input);
-				e->set_blur(static_cast<float>(fn.blur.val() * scale));
+				e->set_blur(static_cast<float>(fn.blur.val() * mean_scale(world)));
 				e->set_hard_border(false);
 				return e;
 			}
@@ -149,7 +157,7 @@ namespace yurba::html::render
 				return e;
 			}
 			case filter_function::k_drop_shadow:
-				return drop_shadow_effect(dc, input, fn, scale);
+				return drop_shadow_effect(dc, input, fn, world);
 			default:
 				return color_effect(dc, input, fn);
 			}
@@ -168,19 +176,27 @@ namespace yurba::html::render
 	} // namespace
 
 	std::shared_ptr<draw::image> filter_image(draw::context& dc, const std::shared_ptr<draw::image>& input, const html::css_filter& filter,
-	                                          double scale)
+	                                          const draw::matrix& world)
 	{
 		std::shared_ptr<draw::image> ret = input;
 		for(const auto& fn : filter)
 		{
-			if(draw::effect_ptr e = function_effect(dc, ret.get(), fn, scale)) ret = e;
+			if(draw::effect_ptr e = function_effect(dc, ret.get(), fn, world)) ret = e;
 		}
 		return ret;
 	}
 
-	float filter_margin(const html::css_filter& filter, double scale)
+	std::shared_ptr<draw::image> filter_image(draw::context& dc, const std::shared_ptr<draw::image>& input, const html::css_filter& filter,
+	                                          double scale)
 	{
-		return static_cast<float>(filter_reach(filter) * scale + 2);
+		return filter_image(dc, input, filter, draw::matrix::scale(static_cast<float>(scale), static_cast<float>(scale)));
+	}
+
+	float filter_margin(const html::css_filter& filter, const draw::matrix& world)
+	{
+		const float across = std::fabs(world.m11) + std::fabs(world.m21);
+		const float down = std::fabs(world.m12) + std::fabs(world.m22);
+		return filter_reach(filter) * std::max(across, down) + 2;
 	}
 
 	void paint_backdrop_filter(draw_context& ctx, const clip_stack& clips, bitmap_pool& pool, const html::css_filter& filter,
@@ -207,6 +223,9 @@ namespace yurba::html::render
 
 		draw::bitmap_ptr copy = pool.take(ctx, x2 - x1, y2 - y1, cur.bitmap->alpha_mode());
 		if(!copy) return;
+
+		// what is drawn in a rounded clip reaches the bitmap when its layer is popped
+		ctx.pop_clips(0);
 
 		const draw::point origin = {0, 0};
 		const draw::rect from = {(float) x1, (float) y1, (float) x2, (float) y2};

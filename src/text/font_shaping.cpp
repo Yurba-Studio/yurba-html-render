@@ -1,3 +1,4 @@
+#include "web_fonts.h"
 #include <yurba/html/codec.h>
 #include <yurba/html/string_id.h>
 #include <yurba/html/render/text.h>
@@ -250,8 +251,19 @@ namespace yurba::html::render
 			std::vector<UINT16> m_glyphs;
 	};
 
+	void font::drop_provisional()
+	{
+		if(m_provisional_at == m_ctx.web_loads) return;
+
+		m_provisional = false;
+		m_shaped.clear();
+		m_widths.clear();
+	}
+
 	const font::shaped& font::get_shaped(const std::string& text)
 	{
+		if(m_provisional) drop_provisional();
+
 		auto it = m_shaped.find(text);
 		if(it != m_shaped.end()) return it->second;
 		if(m_shaped.size() >= 4096) m_shaped.clear();
@@ -279,7 +291,15 @@ namespace yurba::html::render
 				i++;
 		}
 
+		// a font shared with later pages must not keep the fallback's glyphs
+		const uint64_t loads = m_ctx.web_loads;
+		const deferral_scope scope;
 		shape(wide, s);
+		if(scope.deferred() && !m_provisional)
+		{
+			m_provisional = true;
+			m_provisional_at = loads;
+		}
 		return s;
 	}
 
@@ -506,6 +526,7 @@ namespace yurba::html::render
 		std::vector<DWRITE_SHAPING_TEXT_PROPERTIES> text_props(len);
 		std::vector<UINT16> glyphs;
 		std::vector<DWRITE_SHAPING_GLYPH_PROPERTIES> glyph_props;
+
 		UINT32 count = 0;
 		UINT32 room = len * 3 / 2 + 16;
 		HRESULT hr;
@@ -538,6 +559,7 @@ namespace yurba::html::render
 			if(space && r.glyphs[g] == space) r.advances[g] += static_cast<float>(m_word_spacing);
 			r.width += r.advances[g];
 		}
+
 		out.width += r.width;
 		out.runs.push_back(std::move(r));
 	}

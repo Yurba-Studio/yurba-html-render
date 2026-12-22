@@ -184,6 +184,15 @@ namespace yurba::html::render
 					double height = 0;
 			};
 
+			// a clip, in bitmap px
+			struct clip_part
+			{
+					// none: a rectangle
+					std::optional<draw::path> shape;
+					// what this and the earlier rectangles leave of the canvas
+					draw::rect box;
+			};
+
 			using draw_function = std::function<void(draw::context&)>;
 			using glyph_painter = std::function<void(draw::context&, const draw::paint&, const draw::color&)>;
 			using outline_maker = std::function<std::optional<draw::path>()>;
@@ -200,6 +209,9 @@ namespace yurba::html::render
 			draw::bitmap_ptr m_bitmap;
 			// for what needs a layer
 			draw::bitmap_ptr m_scratch;
+			// for what the clip can't be pushed for (draw_apart); m_mixed when shapes are nested
+			draw::bitmap_ptr m_result;
+			draw::bitmap_ptr m_mixed;
 			// kept while nothing is drawn
 			draw::bitmap_ptr m_snapshot;
 			bool m_changed = true;
@@ -208,8 +220,8 @@ namespace yurba::html::render
 
 			state m_state;
 			std::vector<state> m_saved;
-			// in bitmap px; the first m_pushed_clips are pushed on the context
-			std::vector<draw::path> m_clips;
+			// the first m_pushed_clips are pushed on the context
+			std::vector<clip_part> m_clips;
 			size_t m_pushed_clips = 0;
 			canvas_path m_path;
 			// a Path2D, for the next op
@@ -225,15 +237,26 @@ namespace yurba::html::render
 			// canvas.cpp: the drawing context and the state
 			bool begin();
 			void end();
+			// changes the context's transform
 			void push_clips();
 			void pop_clips(size_t keep);
 			draw::color clear_color() const;
+			bool shape_clipped() const;
+			bool make_bitmap(draw::bitmap_ptr& bitmap);
 			void draw(const draw_function& op);
 			bool has_shadow() const;
-			void draw_layer(const draw_function& op);
-			void composite_shadow(draw::image& image);
-			void composite(draw::image& image);
-			void blend(draw::image& image, int mode);
+			bool needs_layer() const;
+			// without a layer
+			void draw_straight(const draw_function& op);
+			bool draw_scratch(const draw_function& op);
+			// onto: the target
+			void composite_scratch(draw::bitmap& onto);
+			// The canvas as op leaves it, drawn without the clip in a bitmap of its own, which then replaces the canvas within the
+			// clip: for what changes pixels it doesn't paint over. op gets the bitmap, the target.
+			void draw_apart(const std::function<void(draw::bitmap&)>& op);
+			void composite_shadow(draw::image& image, draw::bitmap& onto);
+			void composite(draw::image& image, draw::bitmap& onto);
+			void blend(draw::image& image, int mode, draw::bitmap& onto);
 			const canvas_path& path_for(const html::canvas_call& call) const;
 			void save();
 			void restore();
@@ -284,5 +307,6 @@ namespace yurba::html::render
 			bool canvas_source(html::uint_ptr id, source_image& out);
 			bool media_source(html::media_player* media, source_image& out);
 			void clear();
+			void clear_pixels();
 	};
 } // namespace yurba::html::render

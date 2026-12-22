@@ -32,6 +32,7 @@ namespace yurba::html::render
 				{
 					return uint32_t(uint8_t(item[i]));
 				};
+
 				const uint32_t tag = (byte(0) << 24) | (byte(1) << 16) | (byte(2) << 8) | byte(3);
 				ret[tag] = static_cast<float>(atof(item.c_str() + 5));
 			}
@@ -64,6 +65,7 @@ namespace yurba::html::render
 				it->second.axes = std::move(axes);
 				it->second.loaded = loaded;
 				it->second.pending = false;
+				ctx.web_loads++;
 			}
 			ctx.web_loaded.notify_all();
 		}
@@ -300,6 +302,7 @@ namespace yurba::html::render
 				}
 				if(file) ret = make_web_face(*ctx, src.url, *file, request);
 			}
+
 			if(ret.face) return ret;
 		}
 		return {};

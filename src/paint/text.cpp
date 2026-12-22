@@ -9,6 +9,7 @@ namespace yurba::html::render
 		bool can_use_cleartype(const draw_context& ctx, const html::position& pos)
 		{
 			if(ctx.targets.size() != 1) return false;
+
 			for(const auto& p : ctx.pushed)
 			{
 				if(p.layer) return false;
@@ -32,6 +33,7 @@ namespace yurba::html::render
 		const draw::color c = render::color(color);
 		const double x = (float) pos.left();
 		const double bottom = (float) pos.bottom();
+
 		if(glyph_fonts_scope::active())
 		{
 			const auto* glyphs = reinterpret_cast<const glyph_text*>(font);
@@ -50,6 +52,7 @@ namespace yurba::html::render
 		// the same baseline as paint_text()
 		const double x = (float) pos.left();
 		const double bottom = (float) pos.bottom();
+
 		std::optional<draw::path> outline;
 		if(glyph_fonts_scope::active())
 		{

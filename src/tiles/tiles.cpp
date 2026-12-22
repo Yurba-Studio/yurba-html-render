@@ -114,6 +114,7 @@ namespace yurba::html::render
 		dc.set_target(bmp.get());
 		dc.begin_draw();
 		dc.set_transform({});
+
 		const draw::rect clip = {static_cast<float>(area.left), static_cast<float>(area.top), static_cast<float>(area.right),
 		                         static_cast<float>(area.bottom)};
 		dc.push_clip(clip, true);
@@ -125,6 +126,7 @@ namespace yurba::html::render
 		}
 		dc.set_transform({});
 		dc.pop_clip();
+
 		const bool ok = dc.end_draw();
 		dc.set_target(nullptr);
 		return ok;

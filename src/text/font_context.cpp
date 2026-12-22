@@ -132,6 +132,7 @@ namespace yurba::html::render
 			const size_t end = std::min(files.find(L';', start), files.size());
 			const std::wstring path = files.substr(start, end - start);
 			start = end + 1;
+
 			ComPtr<IDWriteFontFile> file;
 			if(!path.empty() && SUCCEEDED(factory.CreateFontFileReference(path.c_str(), nullptr, &file))) builder->AddFontFile(file.Get());
 		}
@@ -166,6 +167,7 @@ namespace yurba::html::render
 		std::wstring key = family + L"|" + std::to_wstring(weight) + L"|" + std::to_wstring(style);
 		if(stretch != DWRITE_FONT_STRETCH_NORMAL) key += L"|" + std::to_wstring(stretch);
 		key = lower(std::move(key));
+
 		{
 			std::lock_guard<std::mutex> guard(m_faces_lock);
 			auto it = m_system_faces.find(key);
@@ -300,6 +302,7 @@ namespace yurba::html::render
 			unused.pop_front();
 			auto old = cache.find(oldest);
 			if(old == cache.end()) continue;
+
 			keys.erase(old->second.font.get());
 			cache.erase(old);
 		}

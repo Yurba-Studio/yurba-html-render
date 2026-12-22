@@ -72,6 +72,7 @@ namespace yurba::html::render
 			std::lock_guard<std::mutex> guard(lock);
 			auto same =
 				std::find_if(kept.begin(), kept.end(), [&](const image_ptr& i) { return i->width() == width && i->height() == height; });
+
 			if(same != kept.end())
 			{
 				kept.splice(kept.begin(), kept, same);
@@ -209,6 +210,7 @@ namespace yurba::html::render
 			{
 				return isspace(static_cast<unsigned char>(c)) != 0;
 			};
+
 			while(!text.empty() && space(text.back()))
 			{
 				text.pop_back();
@@ -227,10 +229,11 @@ namespace yurba::html::render
 
 		// An SVG file drawn as an image has no page to take custom properties from, so var(--name, fallback) is its fallback, as
 		// in Chrome. Figma writes fill="var(--fill-0, white)": the icons in simplydepo.com's footer were black. A property the
-		// file sets itself is left for the SVG library.
-		std::string resolve_vars(const std::string& data)
+		// file sets itself is left for the SVG library. depth: of fallbacks in each other.
+		std::string resolve_vars(const std::string& data, int depth = 0)
 		{
-			if(!data.contains("var(")) return data;
+			constexpr int k_max_depth = 32;
+			if(depth >= k_max_depth || !data.contains("var(")) return data;
 
 			std::string out;
 			out.reserve(data.size());
@@ -261,7 +264,8 @@ namespace yurba::html::render
 				else
 				{
 					out.append(data, i, at - i);
-					if(call->comma != std::string::npos) out += resolve_vars(data.substr(call->comma + 1, call->end - 1 - call->comma - 1));
+					if(call->comma != std::string::npos)
+						out += resolve_vars(data.substr(call->comma + 1, call->end - 1 - call->comma - 1), depth + 1);
 				}
 				i = call->end;
 			}
@@ -302,6 +306,7 @@ namespace yurba::html::render
 		{
 			const int w = static_cast<int>(width);
 			const int h = static_cast<int>(height);
+
 			auto vector = std::make_shared<svg_image>();
 			vector->doc = std::move(doc);
 			vector->doc_lock = std::move(doc_lock);
@@ -346,11 +351,13 @@ namespace yurba::html::render
 	image_ptr decode_svg(const std::string& data)
 	{
 		add_default_fonts();
+
 		std::shared_ptr<yurba::svg::Document> doc = yurba::svg::Document::loadFromData(resolve_vars(data));
 		if(!doc) return nullptr;
 
 		double width = doc->width();
 		double height = doc->height();
+
 		const auto root = doc->documentElement();
 		auto relative = [&](const char* name)
 		{

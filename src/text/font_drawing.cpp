@@ -100,6 +100,7 @@ namespace yurba::html::render
 	{
 		std::lock_guard<std::mutex> guard(m_lock);
 		const shaped& s = get_shaped(utf8);
+
 		std::vector<draw::path> parts;
 		double pen = x;
 		for(const auto& r : s.runs)
@@ -120,6 +121,7 @@ namespace yurba::html::render
 	{
 		std::lock_guard<std::mutex> guard(m_lock);
 		const shaped& s = get_shaped(utf8 ? utf8 : "");
+
 		out.descent = m_metrics.descent;
 		out.width = s.width;
 		out.lines = lines();
@@ -151,6 +153,7 @@ namespace yurba::html::render
 	{
 		std::lock_guard<std::mutex> guard(m_lock);
 		const shaped& s = get_shaped(utf8);
+
 		bool any = false;
 		double pen = 0;
 		for(const auto& r : s.runs)

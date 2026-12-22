@@ -30,6 +30,7 @@ namespace yurba::html::render::print
 			const DWORD flags = PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS;
 			DWORD needed = 0;
 			printer_list ret;
+
 			EnumPrintersW(flags, nullptr, level, nullptr, 0, &needed, &ret.count);
 			ret.data.resize(needed);
 			if(!needed || !EnumPrintersW(flags, nullptr, level, ret.data.data(), needed, &needed, &ret.count)) return {};
@@ -52,6 +53,7 @@ namespace yurba::html::render::print
 		DOCINFOW info = {sizeof(info)};
 		info.lpszDocName = title.empty() ? L"Document" : title.c_str();
 		info.lpszOutput = output.empty() ? nullptr : output.c_str();
+
 		// StartDoc first: a driver asking for a file name runs the caller's tasks in its dialog loop
 		if(dpi_x <= 0 || dpi_y <= 0 || out.phys_w <= 0 || out.phys_h <= 0 || StartDocW(printer, &info) <= 0)
 		{
@@ -130,6 +132,7 @@ namespace yurba::html::render::print
 	bool ask(HWND owner, job& j, HDC& printer)
 	{
 		printer = nullptr;
+
 		PRINTPAGERANGE ranges[16] = {};
 		PRINTDLGEXW dialog = {sizeof(dialog)};
 		dialog.hwndOwner = owner;
@@ -166,6 +169,7 @@ namespace yurba::html::render::print
 	{
 		const printer_list list = installed_printers(4);
 		const auto* info = reinterpret_cast<const PRINTER_INFO_4W*>(list.data.data());
+
 		std::vector<std::wstring> out;
 		for(DWORD i = 0; i < list.count; i++)
 		{

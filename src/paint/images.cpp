@@ -167,6 +167,7 @@ namespace yurba::html::render
 		const ULONGLONG now = GetTickCount64();
 		auto it = std::find_if(m_textures.begin(), m_textures.end(), [&](const vector_texture& t)
 		                       { return t.source == source && t.width == (UINT) width && t.height == (UINT) height; });
+
 		if(it == m_textures.end())
 		{
 			// the first draw is of the shapes
@@ -204,6 +205,7 @@ namespace yurba::html::render
 	draw::bitmap_ptr image_painter::make_texture(draw_context& ctx, vector_source& source, UINT width, UINT height)
 	{
 		draw::context& dc = ctx.dc();
+
 		draw::bitmap_options options;
 		options.target = true;
 		draw::bitmap_ptr bitmap = dc.create_bitmap(width, height, options);
@@ -265,6 +267,7 @@ namespace yurba::html::render
 		const bool whole = cut.left <= to.left && cut.top <= to.top && cut.right >= to.right && cut.bottom >= to.bottom;
 		const bool as_layer = !whole && push_rect_clip(ctx, cut);
 		dc.set_transform(ctx.target_matrix(ctx.world));
+
 		if(draw::bitmap_ptr part = slice_of(dc, bitmap, from))
 			dc.draw_bitmap(*part, to, 1.0f, mode);
 		else

@@ -155,6 +155,7 @@ namespace yurba::html::render
 		draw::bitmap_ptr bitmap = dc.create_bitmap(e.w, e.h, options);
 		if(!bitmap) return;
 
+		ctx.pop_clips(0); // they belong to the current target
 		dc.set_target(bitmap.get());
 		dc.set_transform({});
 		dc.clear({0, 0, 0, 0});

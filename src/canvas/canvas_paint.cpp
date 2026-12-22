@@ -33,6 +33,7 @@ namespace yurba::html::render
 	{
 		const double* n = call.num;
 		gradient g;
+
 		if(call.op == html::canvas_op_create_radial)
 		{
 			g.kind = gradient::radial;
@@ -57,6 +58,7 @@ namespace yurba::html::render
 			g.x1 = n[3];
 			g.y1 = n[4];
 		}
+
 		m_gradients[static_cast<html::uint_ptr>(n[0])] = g;
 	}
 
@@ -82,6 +84,7 @@ namespace yurba::html::render
 		p.repeat_y = repetition == 0 || repetition == 2;
 		p.url = call.text;
 		if(p.url.empty() && call.count > 2) p.source = static_cast<html::uint_ptr>(call.num[2]);
+
 		m_patterns[static_cast<html::uint_ptr>(call.num[0])] = p;
 	}
 
@@ -137,21 +140,32 @@ namespace yurba::html::render
 			return ret;
 		}
 
-		// a radial brush starts at the center; the canvas's offset 0 is at r0
-		const double inner = g.kind == gradient::radial && g.r1 > 0 ? std::clamp(g.r0 / g.r1, 0.0, 1.0) : 0.0;
+		// a radial brush goes from a point to the larger circle: the smaller one is at inner
+		const bool radial = g.kind == gradient::radial;
+		const bool shrinks = radial && g.r0 > g.r1;
+		const double large = std::max(g.r0, g.r1);
+		const double inner = radial && large > 0 ? std::clamp(std::min(g.r0, g.r1) / large, 0.0, 1.0) : 0.0;
+
 		for(const auto& s : g.stops)
 		{
-			const double offset = inner + s.offset * (1 - inner);
+			const double offset = inner + (shrinks ? 1 - s.offset : s.offset) * (1 - inner);
 			ret.stops.push_back({static_cast<float>(offset), render::color(s.color, static_cast<float>(m_state.alpha))});
 		}
+		if(shrinks) std::reverse(ret.stops.begin(), ret.stops.end());
 
-		if(g.kind == gradient::radial)
+		if(radial)
 		{
+			// from the larger circle's center to the smaller one's, and on to where the radius is 0; the brush can't do circles
+			// that aren't inside each other, their rings are only close
+			const bool nested = std::hypot(g.x0 - g.x1, g.y0 - g.y1) < std::abs(g.r1 - g.r0);
+			double reach = nested ? 1 / (1 - inner) : 1;
+			if(shrinks) reach = -reach;
+
 			ret.kind = draw::paint::radial;
-			ret.center = {static_cast<float>(g.x1), static_cast<float>(g.y1)};
-			ret.origin_offset = {static_cast<float>(g.x0 - g.x1), static_cast<float>(g.y0 - g.y1)};
-			ret.rx = static_cast<float>(g.r1);
-			ret.ry = static_cast<float>(g.r1);
+			ret.center = {static_cast<float>(shrinks ? g.x0 : g.x1), static_cast<float>(shrinks ? g.y0 : g.y1)};
+			ret.origin_offset = {static_cast<float>((g.x0 - g.x1) * reach), static_cast<float>((g.y0 - g.y1) * reach)};
+			ret.rx = static_cast<float>(large);
+			ret.ry = static_cast<float>(large);
 		}
 		else
 		{
@@ -189,10 +203,12 @@ namespace yurba::html::render
 			{
 				return x + (y - x) * part;
 			};
+
 			const double al = mix(a.color.alpha, b.color.alpha) / 255.0 * alpha;
 			const double red = mix(a.color.red, b.color.red);
 			const double green = mix(a.color.green, b.color.green);
 			const double blue = mix(a.color.blue, b.color.blue);
+
 			ret[i] = (byte(al * 255) << 24) | (byte(red * al) << 16) | (byte(green * al) << 8) | byte(blue * al);
 		}
 		return ret;
@@ -228,6 +244,7 @@ namespace yurba::html::render
 		if(!invert(m_state.transform, inverse)) return nullptr;
 
 		const std::vector<uint32_t> colors = gradient_colors(g.stops, alpha, k_conic_colors);
+
 		const int w = x1 - x0;
 		const int h = y1 - y0;
 		std::vector<uint32_t> pixels(static_cast<size_t>(w) * h);
@@ -323,6 +340,7 @@ namespace yurba::html::render
 		const UINT h = source->height() + 2 * pad_y;
 		const std::vector<uint32_t> zero(static_cast<size_t>(w) * h, 0);
 		const draw::point at = {static_cast<float>(pad_x), static_cast<float>(pad_y)};
+
 		p.padded = m_dc->create_bitmap(w, h, {}, zero.data(), w * 4);
 		if(p.padded && !p.padded->copy_from(&at, *source, nullptr)) p.padded.reset();
 		p.padded_of = source;
@@ -411,14 +429,26 @@ namespace yurba::html::render
 		{
 			return static_cast<float>(v);
 		};
+
 		const double* n = call.num;
-		const draw::rect r = {f(n[0]), f(n[1]), f(n[0] + n[2]), f(n[1] + n[3])};
+		const auto [left, right] = std::minmax({n[0], n[0] + n[2]});
+		const auto [top, bottom] = std::minmax({n[1], n[1] + n[3]});
+		const draw::rect r = {f(left), f(top), f(right), f(bottom)};
+
 		if(call.op == html::canvas_op_clear_rect)
 		{
-			m_dc->set_transform(m_state.transform);
-			m_dc->set_primitive_blend(draw::primitive_blend::copy);
-			m_dc->fill_rect(r, draw::paint::of(clear_color()));
-			m_dc->set_primitive_blend(draw::primitive_blend::source_over);
+			auto erase = [&]
+			{
+				m_dc->set_transform(m_state.transform);
+				m_dc->set_primitive_blend(draw::primitive_blend::copy);
+				m_dc->fill_rect(r, draw::paint::of(clear_color()));
+				m_dc->set_primitive_blend(draw::primitive_blend::source_over);
+			};
+
+			if(shape_clipped())
+				draw_apart([&](draw::bitmap&) { erase(); });
+			else
+				erase();
 		}
 		else if(call.op == html::canvas_op_fill_rect)
 		{

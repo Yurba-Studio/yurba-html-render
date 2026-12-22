@@ -93,6 +93,7 @@ namespace yurba::html::render::print
 
 			format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
 			format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+
 			ComPtr<IDWriteInlineObject> sign;
 			factory.CreateEllipsisTrimmingSign(format.Get(), &sign);
 			const DWRITE_TRIMMING trim = {DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
@@ -117,6 +118,7 @@ namespace yurba::html::render::print
 			if(!format) return;
 
 			dc.set_text_antialias(draw::text_antialias::grayscale);
+
 			auto line = [&](const std::wstring& label, const draw::rect& box, DWRITE_TEXT_ALIGNMENT align)
 			{
 				if(label.empty() || box.right <= box.left) return;
@@ -136,6 +138,7 @@ namespace yurba::html::render::print
 			const float width = right - left;
 			const float header = j.margin[1] * s.k;
 			const float footer = j.margin[3] * s.k;
+
 			if(header >= size * 1.8f)
 			{
 				line(print_date(), {left, 0, left + width * 0.25f, header}, DWRITE_TEXT_ALIGNMENT_LEADING);
@@ -209,6 +212,7 @@ namespace yurba::html::render::print
 			dc->pop_clip();
 			dc->set_transform({});
 			labels(*dc);
+
 			const bool drawn = dc->end_draw();
 			dc->set_target(nullptr);
 			return drawn && read_back(*dc, *target, s, bgra);
@@ -228,9 +232,11 @@ namespace yurba::html::render::print
 
 		l.css_w = std::max(10.0f, j.content_w()) / 25.4f * 96 / j.zoom;
 		l.css_h = std::max(10.0f, j.content_h()) / 25.4f * 96 / j.zoom;
+
 		doc->set_print_economy(!j.backgrounds);
 		doc->media_changed();
 		doc->render(html::pixel_t(l.css_w));
+
 		l.doc_height = std::max(l.css_h, static_cast<float>(doc->height()));
 		l.tops = page_tops(doc->root_render(), l.doc_height, l.css_h);
 		return l;
@@ -263,10 +269,12 @@ namespace yurba::html::render::print
 		const float page_top = l.top(index);
 		const float page_height = l.bottom(index) - page_top;
 		const draw::rect area = {left, top, left + l.css_w * scale, top + page_height * scale};
+
 		const html::position clip(html::pixel_t(left / scale), html::pixel_t(top / scale), html::pixel_t(l.css_w),
 		                          html::pixel_t(page_height));
 		const html::pixel_t x(left / scale);
 		const html::pixel_t y(top / scale - page_top);
+
 		auto draw_text = [&](draw::context& dc)
 		{
 			if(j.headers) draw_labels(dc, l, s, text, index);

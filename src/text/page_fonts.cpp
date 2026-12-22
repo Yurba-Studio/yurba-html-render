@@ -116,6 +116,7 @@ namespace yurba::html::render
 			for(auto& src : sources)
 			{
 				if(src.local) continue;
+
 				std::string url;
 				m_owner.make_url(src.url.c_str(), face->baseurl.c_str(), url);
 				if(!url.empty()) src.url = url;
@@ -153,6 +154,7 @@ namespace yurba::html::render
 		// Chrome's font cache keeps the size in hundredths of a px (13.3333px draws at 13.33)
 		const float size = std::floor(descr.size.value() * 100 + 1e-3f) / 100;
 		const auto stretch = static_cast<DWRITE_FONT_STRETCH>(std::clamp(descr.stretch, 1, 9));
+
 		auto made = std::make_shared<font>(*m_fonts, web.fonts, families, size, descr.weight, is_italic(descr), is_underlined(descr),
 		                                   is_struck(descr), stretch, device_scale);
 		made->set_letter_spacing(descr.letter_spacing.value());
@@ -211,6 +213,7 @@ namespace yurba::html::render
 		file.axes = std::move(axes);
 		file.loaded = true;
 		file.pending = false;
+		m_fonts->web_loads++;
 		m_fonts->web_loaded.notify_all();
 	}
 

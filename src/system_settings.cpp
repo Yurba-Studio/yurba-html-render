@@ -21,13 +21,27 @@ namespace yurba::html::render
 
 		std::wstring mapped(const std::wstring& text, DWORD flags)
 		{
+			// not the user's locale: a Turkish Windows would turn i into a dotted I on every page
+			const wchar_t* locale = LOCALE_NAME_INVARIANT;
 			flags |= LCMAP_LINGUISTIC_CASING;
+
 			const int size = static_cast<int>(text.size());
-			const int len = LCMapStringW(LOCALE_USER_DEFAULT, flags, text.c_str(), size, nullptr, 0);
+			const int len = LCMapStringEx(locale, flags, text.c_str(), size, nullptr, 0, nullptr, nullptr, 0);
 			if(len <= 0) return text;
 
 			std::wstring out(len, L'\0');
-			LCMapStringW(LOCALE_USER_DEFAULT, flags, text.c_str(), size, out.data(), len);
+			LCMapStringEx(locale, flags, text.c_str(), size, out.data(), len, nullptr, nullptr, 0);
+			return out;
+		}
+
+		std::wstring upper(const std::wstring& text)
+		{
+			std::wstring out = mapped(text, LCMAP_UPPERCASE);
+			// Windows maps one character to one
+			for(size_t at = out.find(L'\u00DF'); at != std::wstring::npos; at = out.find(L'\u00DF', at + 2))
+			{
+				out.replace(at, 1, L"SS");
+			}
 			return out;
 		}
 	} // namespace
@@ -106,7 +120,7 @@ namespace yurba::html::render
 		switch(transform)
 		{
 		case html::text_transform_uppercase:
-			return html::codec::wide_to_utf8(mapped(wide, LCMAP_UPPERCASE));
+			return html::codec::wide_to_utf8(upper(wide));
 		case html::text_transform_lowercase:
 			return html::codec::wide_to_utf8(mapped(wide, LCMAP_LOWERCASE));
 		case html::text_transform_capitalize:

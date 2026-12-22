@@ -110,6 +110,7 @@ namespace yurba::html::render
 			for(const auto& f : files)
 			{
 				if(total <= max_bytes * 3 / 4) break;
+
 				std::error_code e;
 				if(std::filesystem::remove(f.path, e)) total -= f.size;
 			}
@@ -165,6 +166,7 @@ namespace yurba::html::render
 
 		std::string body(reinterpret_cast<const char*>(fractions.data()), fractions.size() * sizeof(float));
 		body.append(font);
+
 		file_head head;
 		head.fraction_count = static_cast<uint32_t>(fractions.size());
 		head.hash = hash(body.data(), body.size());

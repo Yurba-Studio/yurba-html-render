@@ -157,6 +157,7 @@ namespace yurba::html::render
 
 		std::string url;
 		make_url(marker.image.c_str(), marker.baseurl, url);
+
 		const image_ptr img = get_image(url);
 		const draw::bitmap_ptr bitmap = img ? img->bitmap(ctx->dc()) : nullptr;
 		if(!bitmap) return;
@@ -481,6 +482,7 @@ namespace yurba::html::render
 	{
 		html::position viewport;
 		get_viewport(viewport);
+
 		media.type = html::media_type_screen;
 		media.width = viewport.width;
 		media.height = viewport.height;
@@ -585,6 +587,7 @@ namespace yurba::html::render
 	std::string container::gpu_cache_report()
 	{
 		const parts& p = *m_parts;
+
 		auto mb = [](uint64_t pixels)
 		{
 			return static_cast<double>(pixels) * 4 / 1048576.0;

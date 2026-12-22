@@ -139,9 +139,9 @@ namespace yurba::html::render
 			draw::context& dc = ctx.dc();
 			const float sx = static_cast<float>(std::hypot(ctx.world.m11, ctx.world.m12));
 			const float sy = static_cast<float>(std::hypot(ctx.world.m21, ctx.world.m22));
-			const UINT w = std::max(1u, static_cast<UINT>(std::lround(g.w * sx)));
-			const UINT h = std::max(1u, static_cast<UINT>(std::lround(g.h * sy)));
-			if(w > 4096 || h > 4096) return;
+			// a larger tile is drawn smaller and stretched
+			const UINT w = static_cast<UINT>(std::lround(std::clamp(g.w * sx, 1.0f, 4096.0f)));
+			const UINT h = static_cast<UINT>(std::lround(std::clamp(g.h * sy, 1.0f, 4096.0f)));
 
 			draw::bitmap_options options;
 			options.target = true;
@@ -304,7 +304,7 @@ namespace yurba::html::render
 				const html::web_color a = points[0].color;
 				const html::web_color b = points[1].color;
 				html::background_layer::color_point mid;
-				mid.offset = 0.5f;
+				mid.offset = (points[0].offset + points[1].offset) / 2;
 				mid.color.red = static_cast<html::byte>((a.red + b.red) / 2);
 				mid.color.green = static_cast<html::byte>((a.green + b.green) / 2);
 				mid.color.blue = static_cast<html::byte>((a.blue + b.blue) / 2);
@@ -318,15 +318,23 @@ namespace yurba::html::render
 			std::vector<draw::coons_patch> patches;
 			for(size_t i = 0; i + 1 < points.size(); i++)
 			{
-				const double a = points[i].offset * 2 * pi + angle;
-				const double b = points[i + 1].offset * 2 * pi + angle;
-				if(b <= a) continue;
+				// only the one turn that shows: a stop can be millions of turns away
+				const double first = points[i].offset;
+				const double last = points[i + 1].offset;
+				const double start = std::max(first, 0.0);
+				const double end = std::min(last, 1.0);
+				if(!(end > start)) continue;
+
+				const double a = start * 2 * pi + angle;
+				const double b = end * 2 * pi + angle;
+				const double t0 = (start - first) / (last - first);
+				const double t1 = (end - first) / (last - first);
 
 				const int pieces = std::max(1, static_cast<int>(std::ceil((b - a) / (pi / 2))));
 				for(int k = 0; k < pieces; k++)
 				{
-					const draw::color from = mix(points[i].color, points[i + 1].color, static_cast<float>(k) / pieces);
-					const draw::color to = mix(points[i].color, points[i + 1].color, static_cast<float>(k + 1) / pieces);
+					const draw::color from = mix(points[i].color, points[i + 1].color, static_cast<float>(t0 + (t1 - t0) * k / pieces));
+					const draw::color to = mix(points[i].color, points[i + 1].color, static_cast<float>(t0 + (t1 - t0) * (k + 1) / pieces));
 					patches.push_back(sector_patch(radius, a + (b - a) * k / pieces, a + (b - a) * (k + 1) / pieces, from, to));
 				}
 			}
@@ -435,6 +443,7 @@ namespace yurba::html::render
 
 		const draw::paint brush = draw::paint::of(render::color(marker.color));
 		const draw::point center = {(float) marker.pos.x + w / 2, (float) marker.pos.y + h / 2};
+
 		switch(marker.marker_type)
 		{
 		case html::list_style_type_circle:
