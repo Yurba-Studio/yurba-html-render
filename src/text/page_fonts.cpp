@@ -16,26 +16,6 @@ namespace yurba::html::render
 			return descr.style == html::font_style_italic;
 		}
 
-		bool is_underlined(const html::font_description& descr)
-		{
-			return (descr.decoration_line & html::text_decoration_line_underline) != 0;
-		}
-
-		bool is_struck(const html::font_description& descr)
-		{
-			return (descr.decoration_line & html::text_decoration_line_line_through) != 0;
-		}
-
-		// 0: the font's
-		float underline_thickness(const html::font_description& descr)
-		{
-			const html::css_length& thickness = descr.decoration_thickness;
-			if(thickness.is_predefined()) return 0;
-
-			const bool percent = thickness.units() == html::css_units_percentage;
-			return std::max(1.0f, std::round(percent ? thickness.val() * descr.size.value() / 100 : thickness.val()));
-		}
-
 		// tells apart all the fonts that draw or measure differently
 		std::string font_key(const html::font_description& descr, const std::vector<font_family_entry>& families,
 		                     const std::string& web_key, double device_scale)
@@ -49,24 +29,15 @@ namespace yurba::html::render
 			key += "|" + std::to_string(descr.size.value()) + "|" + std::to_string(descr.weight);
 			key += is_italic(descr) ? "|i" : "|n";
 			if(!descr.variation_settings.empty()) key += "|fv" + descr.variation_settings;
-			key += is_struck(descr) ? "s" : "-";
-			key += is_underlined(descr) ? "u" : "-";
 			key += "|" + std::to_string(descr.letter_spacing.value()) + "|" + std::to_string(descr.word_spacing.value());
 			if(descr.stretch != 5 || !descr.features.empty()) key += "|w" + std::to_string(descr.stretch) + "|" + descr.features;
-
-			const float thickness = underline_thickness(descr);
-			if(is_underlined(descr) && (thickness > 0 || !std::isnan(descr.underline_offset) || descr.underline_under))
-			{
-				key += "|ul" + std::to_string(thickness) + "," + std::to_string(descr.underline_offset) + "," +
-				       (descr.underline_under ? "u" : "a");
-			}
 
 			key += "|" + web_key;
 			if(device_scale != 1) key += "|ds" + std::to_string(device_scale);
 			return key;
 		}
 
-		void describe(const font& f, const html::font_description& descr, html::font_metrics& fm)
+		void describe(const font& f, const html::font_description& descr, double device_scale, html::font_metrics& fm)
 		{
 			const render::font_metrics& m = f.metrics();
 			fm.font_size = descr.size;
@@ -75,11 +46,15 @@ namespace yurba::html::render
 			fm.height = static_cast<float>(m.height);
 			fm.x_height = static_cast<float>(m.x_height);
 			fm.ch_width = static_cast<float>(m.ch_width);
-			fm.draw_spaces = is_italic(descr) || descr.decoration_line != html::text_decoration_line_none;
-			fm.sub_shift = descr.size / 5;
-			fm.super_shift = descr.size / 3;
+			fm.draw_spaces = is_italic(descr);
+			// one device px more, as Blink
+			const float px = static_cast<float>(1 / device_scale);
+			fm.sub_shift = descr.size / 5 + px;
+			fm.super_shift = descr.size / 3 + px;
 			fm.content_inset_top = static_cast<float>(m.ascent - m.font_ascent);
 			fm.content_inset_bottom = static_cast<float>(m.descent - m.font_descent);
+			fm.underline_thickness = static_cast<float>(m.underline_thickness);
+			fm.em_descent = static_cast<float>(m.em_descent);
 		}
 	} // namespace
 
@@ -92,7 +67,7 @@ namespace yurba::html::render
 		                                            { return doc && add_web_sources(descr, *doc, family, order, web); });
 
 		font* ret = get_font(descr, web, families, device_scale);
-		if(fm) describe(*ret, descr, *fm);
+		if(fm) describe(*ret, descr, device_scale, *fm);
 		return reinterpret_cast<html::uint_ptr>(ret);
 	}
 
@@ -155,12 +130,10 @@ namespace yurba::html::render
 		const float size = std::floor(descr.size.value() * 100 + 1e-3f) / 100;
 		const auto stretch = static_cast<DWRITE_FONT_STRETCH>(std::clamp(descr.stretch, 1, 9));
 
-		auto made = std::make_shared<font>(*m_fonts, web.fonts, families, size, descr.weight, is_italic(descr), is_underlined(descr),
-		                                   is_struck(descr), stretch, device_scale);
+		auto made = std::make_shared<font>(*m_fonts, web.fonts, families, size, descr.weight, is_italic(descr), stretch, device_scale);
 		made->set_letter_spacing(descr.letter_spacing.value());
 		made->set_word_spacing(descr.word_spacing.value());
 		if(!descr.features.empty()) made->set_features(descr.features);
-		made->set_underline(underline_thickness(descr), descr.underline_offset, descr.underline_under);
 
 		// metrics come from the fallback: never share this with a later request for the real font
 		if(scope.deferred())

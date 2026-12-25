@@ -20,7 +20,7 @@ namespace yurba::html::render
 
 		bool fits(int width, int height)
 		{
-			const UINT max = draw::device::get().max_bitmap_size();
+			const UINT max = drawing_device().max_bitmap_size();
 			return width > 0 && height > 0 && (UINT) width <= max && (UINT) height <= max &&
 			       (int64_t) width * height <= k_max_vector_pixels;
 		}
@@ -314,7 +314,7 @@ namespace yurba::html::render
 	void image_painter::trim_textures()
 	{
 		const ULONGLONG now = GetTickCount64();
-		const uint64_t generation = draw::device::get().generation();
+		const uint64_t generation = drawing_device().generation();
 
 		m_textures.remove_if([&](const vector_texture& t) { return now - t.used > 2000 || (t.bitmap && t.generation != generation); });
 	}

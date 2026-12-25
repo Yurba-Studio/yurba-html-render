@@ -99,7 +99,7 @@ namespace yurba::html::render
 	draw::bitmap_ptr image::bitmap(draw::context& dc)
 	{
 		// a thread still drawing on a lost device must not replace the new device's bitmap
-		draw::device& device = draw::device::get();
+		draw::device& device = drawing_device();
 		const uint64_t generation = dc.generation();
 		if(generation != device.generation()) return nullptr;
 
@@ -137,7 +137,7 @@ namespace yurba::html::render
 	// the largest one the device can have, and its scale
 	draw::bitmap_ptr image::scaled_bitmap(draw::context& dc, float& scale) const
 	{
-		const auto max_size = static_cast<float>(draw::device::get().max_bitmap_size());
+		const auto max_size = static_cast<float>(drawing_device().max_bitmap_size());
 		scale = std::min(max_size / m_width, max_size / m_height);
 
 		const UINT w = std::max(1u, static_cast<UINT>(m_width * scale));

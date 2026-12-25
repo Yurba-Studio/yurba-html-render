@@ -6,12 +6,29 @@ namespace yurba::html::render
 {
 	namespace
 	{
+		thread_local bool t_software = false;
+
 		uint64_t next_serial()
 		{
 			static std::atomic<uint64_t> serials{1};
 			return serials++;
 		}
 	} // namespace
+
+	draw::device& drawing_device()
+	{
+		return t_software ? draw::device::software_device() : draw::device::get();
+	}
+
+	software_drawing::software_drawing() : m_before(t_software)
+	{
+		t_software = true;
+	}
+
+	software_drawing::~software_drawing()
+	{
+		t_software = m_before;
+	}
 
 	draw_context::draw_context(draw::context& dc, draw::bitmap_ptr bitmap, double scale, const draw::rect& clip)
 		: base(draw::matrix::scale(static_cast<float>(scale), static_cast<float>(scale))),

@@ -37,46 +37,6 @@ namespace yurba::html::render
 		}
 	} // namespace
 
-	void text_lines::draw(draw::context& dc, const draw::paint& p, double x, double y, float width) const
-	{
-		if(!(width > 0)) return;
-
-		const float left = static_cast<float>(x);
-		const float right = static_cast<float>(x + width);
-		if(underline)
-		{
-			const float thick = thickness > 0 ? thickness : static_cast<float>(underline_thickness);
-			float top = static_cast<float>(y + underline_position) - thick / 2;
-			if(!std::isnan(offset))
-				top = static_cast<float>(y + (under ? descent : 0)) + offset;
-			else if(under)
-				top = static_cast<float>(y + descent);
-			dc.fill_rect({left, top, right, top + thick}, p);
-		}
-
-		if(strikeout)
-		{
-			const float top = static_cast<float>(y - strike_position - strike_thickness / 2);
-			dc.fill_rect({left, top, right, top + static_cast<float>(strike_thickness)}, p);
-		}
-	}
-
-	text_lines font::lines() const
-	{
-		text_lines l;
-		l.underline = m_underline;
-		l.strikeout = m_strikeout;
-		l.under = m_underline_under;
-		l.thickness = m_underline_thickness;
-		l.offset = m_underline_offset;
-		l.underline_position = m_metrics.underline_position;
-		l.underline_thickness = m_metrics.underline_thickness;
-		l.strike_position = m_metrics.strike_position;
-		l.strike_thickness = m_metrics.strike_thickness;
-		l.descent = m_metrics.descent;
-		return l;
-	}
-
 	void font::draw(draw::context& dc, const draw::paint& p, double x, double y, const char* utf8, const draw::color& color)
 	{
 		std::lock_guard<std::mutex> guard(m_lock);
@@ -93,7 +53,6 @@ namespace yurba::html::render
 			dc.draw_glyphs(run_origin(pen, y, r.bidi_level, r.width),
 			               run_of(r.fc->font_face.Get(), r.fc->color, m_size, r.bidi_level, r.glyphs, r.advances, r.offsets), p, color);
 		}
-		lines().draw(dc, p, x, y, s.width);
 	}
 
 	std::optional<draw::path> font::outline(double x, double y, const char* utf8)
@@ -124,7 +83,6 @@ namespace yurba::html::render
 
 		out.descent = m_metrics.descent;
 		out.width = s.width;
-		out.lines = lines();
 		out.runs.clear();
 		out.runs.reserve(s.runs.size());
 
@@ -199,7 +157,6 @@ namespace yurba::html::render
 			dc.draw_glyphs(run_origin(x + r.x, y, r.bidi, r.width),
 			               run_of(r.face.Get(), r.color, r.em, r.bidi, r.glyphs, r.advances, r.offsets), p, color);
 		}
-		lines.draw(dc, p, x, y, width);
 	}
 
 	std::optional<draw::path> glyph_text::outline(double x, double y) const

@@ -227,6 +227,7 @@ namespace yurba::html::render
 
 		case html::canvas_op_begin_path:
 			m_path = canvas_path();
+			m_later.clear();
 			break;
 		case html::canvas_op_close_path:
 		case html::canvas_op_move_to:
@@ -236,10 +237,26 @@ namespace yurba::html::render
 		case html::canvas_op_arc:
 		case html::canvas_op_ellipse:
 		case html::canvas_op_rect:
-			m_path.add(call.op, n, m_state.transform);
+			if(!m_remote)
+			{
+				m_path.add(call.op, n, m_state.transform);
+				break;
+			}
+
+			{
+				path_op& later = m_later.emplace_back();
+				later.op = call.op;
+				std::copy_n(n, std::size(later.num), later.num);
+				later.transform = m_state.transform;
+			}
+
+			if(m_later.size() >= 4096) settle_path();
 			break;
 		case html::canvas_op_path_data:
-			if(n[0] == 1) m_other_path = canvas_path();
+			if(n[0] == 1)
+				m_other_path = canvas_path();
+			else
+				settle_path();
 			(n[0] == 1 ? m_other_path : m_path).add_data(call.data, m_state.transform);
 			break;
 		case html::canvas_op_clip:
@@ -362,6 +379,14 @@ namespace yurba::html::render
 		m_clips.clear();
 		m_path = canvas_path();
 		m_other_path = canvas_path();
+		m_later.clear();
+	}
+
+	void canvas::settle_path()
+	{
+		for(const path_op& p : m_later)
+			m_path.add(p.op, p.num, p.transform);
+		m_later.clear();
 	}
 
 	// the path an op is about: this one or the Path2D
@@ -372,6 +397,8 @@ namespace yurba::html::render
 
 	void canvas::clip(const html::canvas_call& call)
 	{
+		settle_path();
+
 		const bool even_odd = call.count > 0 && call.num[0] == 1;
 		const canvas_path& path = path_for(call);
 
@@ -703,6 +730,7 @@ namespace yurba::html::render
 		out = {0};
 		if(!std::isfinite(n[0]) || !std::isfinite(n[1])) return true;
 
+		settle_path();
 		const canvas_path& path = call.count > 3 && n[3] == 1 ? m_other_path : m_path;
 		const draw::point point = {static_cast<float>(n[0]), static_cast<float>(n[1])};
 

@@ -1,5 +1,7 @@
 #include "text.h"
 #include <yurba/html/render/text.h>
+#include <algorithm>
+#include <cmath>
 
 namespace yurba::html::render
 {
@@ -68,5 +70,61 @@ namespace yurba::html::render
 
 		clips.sync(ctx);
 		ctx.dc().stroke_path(*outline, draw::paint::of(render::color(color)), width);
+	}
+
+	void paint_text_line(draw_context& ctx, const clip_stack& clips, const html::text_line& line)
+	{
+		const float half = line.thickness / 2;
+		if(!(line.right > line.left) || !(half > 0)) return;
+
+		clips.sync(ctx);
+		draw::context& dc = ctx.dc();
+		const draw::paint p = draw::paint::of(render::color(line.color));
+		if(line.kind == html::text_line::bar)
+		{
+			dc.fill_rect({line.left, line.y - half, line.right, line.y + half}, p);
+			return;
+		}
+
+		// the pattern's repeats that show; the line may come from another process, so their number has a limit
+		const float period = line.dash + line.gap;
+		if(!(period > 0)) return;
+
+		const float first = line.start + std::floor((line.left - line.start) / period) * period;
+		const float repeats = std::ceil((line.right - first) / period);
+		if(!(repeats > 0 && repeats < 1e5f)) return;
+
+		const int count = static_cast<int>(repeats);
+		if(line.kind == html::text_line::dashes)
+		{
+			for(int i = 0; i < count; i++)
+			{
+				const float x = first + i * period;
+				const draw::rect dash{std::max(x, line.left), line.y - half, std::min(x + line.dash, line.right), line.y + half};
+				if(!dash.empty()) dc.fill_rect(dash, p);
+			}
+			return;
+		}
+
+		const float reach = std::abs(line.swing) + line.thickness;
+		dc.push_clip({line.left, line.y - reach, line.right, line.y + reach});
+		if(line.kind == html::text_line::dots)
+		{
+			for(int i = 0; i < count; i++)
+				dc.fill_ellipse({first + i * period + line.dash / 2, line.y}, half, half, p);
+		}
+		else
+		{
+			draw::path wave;
+			wave.move_to({first, line.y});
+			for(int i = 0; i < count; i++)
+			{
+				const float x = first + i * period;
+				const float middle = x + period / 2;
+				wave.cubic_to({middle, line.y + line.swing}, {middle, line.y - line.swing}, {x + period, line.y});
+			}
+			dc.stroke_path(wave, p, line.thickness);
+		}
+		dc.pop_clip();
 	}
 } // namespace yurba::html::render

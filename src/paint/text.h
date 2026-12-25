@@ -8,4 +8,5 @@ namespace yurba::html::render
 	                const html::position& pos, bool lcd);
 	void paint_text_stroke(draw_context& ctx, const clip_stack& clips, const char* text, html::uint_ptr font, const html::web_color& color,
 	                       float width, const html::position& pos);
+	void paint_text_line(draw_context& ctx, const clip_stack& clips, const html::text_line& line);
 } // namespace yurba::html::render

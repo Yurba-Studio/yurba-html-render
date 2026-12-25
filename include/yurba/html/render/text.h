@@ -83,12 +83,8 @@ namespace yurba::html::render
 			// unrounded, as Blink's ex and ch units
 			double x_height = 0;
 			double ch_width = 0;
-			// px below the baseline
-			double underline_position = 0;
-			double underline_thickness = 1;
-			// px above the baseline
-			double strike_position = 0;
-			double strike_thickness = 1;
+			// 0: the font has none
+			double underline_thickness = 0;
 			// canvas TextMetrics: ascent/descent without the line gap, em box in 1/64 px
 			double font_ascent = 0;
 			double font_descent = 0;
@@ -117,24 +113,6 @@ namespace yurba::html::render
 			std::vector<DWRITE_GLYPH_OFFSET> offsets;
 	};
 
-	// underline and line-through of a text, from the font's settings and metrics
-	struct text_lines
-	{
-			bool underline = false;
-			bool strikeout = false;
-			bool under = false;
-			float thickness = 0;
-			float offset = std::numeric_limits<float>::quiet_NaN();
-			double underline_position = 0;
-			double underline_thickness = 1;
-			double strike_position = 0;
-			double strike_thickness = 1;
-			double descent = 0;
-
-			// baseline at (x, y)
-			void draw(draw::context& dc, const draw::paint& p, double x, double y, float width) const;
-	};
-
 	// Text shaped into glyph runs, drawn without the font that shaped it (in the GPU process, see YurbaBrowser's
 	// docs/04-architecture/20-gpu-process.md). font::draw draws the same runs the same way.
 	struct glyph_text
@@ -143,7 +121,6 @@ namespace yurba::html::render
 			double descent = 0;
 			float width = 0;
 			std::vector<glyph_run_data> runs;
-			text_lines lines;
 
 			// baseline at (x, y); color is for glyphs that need a solid color
 			void draw(draw::context& dc, const draw::paint& p, double x, double y, const draw::color& color) const;
@@ -174,8 +151,7 @@ namespace yurba::html::render
 			// families: the list's installed system families in order (the first is the primary font), then the standard font;
 			// characters none of them has go to the system fallback
 			font(font_context& ctx, const std::vector<font_source>& web_fonts, const std::vector<font_family_entry>& families, float size,
-			     int weight, bool italic, bool underline, bool strikeout, DWRITE_FONT_STRETCH stretch = DWRITE_FONT_STRETCH_NORMAL,
-			     double device_scale = 1);
+			     int weight, bool italic, DWRITE_FONT_STRETCH stretch = DWRITE_FONT_STRETCH_NORMAL, double device_scale = 1);
 			~font();
 			font(const font&) = delete;
 			font& operator=(const font&) = delete;
@@ -183,14 +159,6 @@ namespace yurba::html::render
 			void set_letter_spacing(double spacing) { m_letter_spacing = spacing; }
 
 			void set_word_spacing(double spacing) { m_word_spacing = spacing; }
-
-			// px; thickness 0 and offset NaN mean the font's
-			void set_underline(float thickness, float offset, bool under)
-			{
-				m_underline_thickness = thickness;
-				m_underline_offset = offset;
-				m_underline_under = under;
-			}
 
 			// "kern=0,smcp=1"; set before first use
 			void set_features(const std::string& features);
@@ -207,7 +175,6 @@ namespace yurba::html::render
 			std::optional<draw::path> outline(double x, double y, const char* utf8);
 			// the runs draw() would draw, for drawing elsewhere
 			void glyphs(const char* utf8, glyph_text& out);
-			text_lines lines() const;
 
 			const font_metrics& metrics() const { return m_metrics; }
 
@@ -273,11 +240,6 @@ namespace yurba::html::render
 			std::vector<DWRITE_FONT_FEATURE> m_features;
 			double m_letter_spacing = 0;
 			double m_word_spacing = 0;
-			bool m_underline;
-			bool m_strikeout;
-			float m_underline_thickness = 0;
-			float m_underline_offset = std::numeric_limits<float>::quiet_NaN();
-			bool m_underline_under = false;
 
 			// the family list's first system font
 			face_ptr m_primary;

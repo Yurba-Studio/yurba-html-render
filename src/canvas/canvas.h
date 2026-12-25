@@ -224,6 +224,16 @@ namespace yurba::html::render
 			std::vector<clip_part> m_clips;
 			size_t m_pushed_clips = 0;
 			canvas_path m_path;
+
+			// a remote canvas's path ops, not in m_path yet: they are needed here only for a query or a clip
+			struct path_op
+			{
+					html::canvas_op_code op;
+					double num[8];
+					draw::matrix transform;
+			};
+
+			std::vector<path_op> m_later;
 			// a Path2D, for the next op
 			canvas_path m_other_path;
 			std::map<html::uint_ptr, gradient> m_gradients;
@@ -261,6 +271,7 @@ namespace yurba::html::render
 			void save();
 			void restore();
 			void reset();
+			void settle_path();
 			void clip(const html::canvas_call& call);
 			void set_opaque(bool opaque);
 			void set_line_dash(const html::canvas_call& call);

@@ -54,7 +54,7 @@ namespace yurba::html::render
 			return ret;
 		}
 
-		const UINT max = draw::device::get().max_bitmap_size();
+		const UINT max = drawing_device().max_bitmap_size();
 		const UINT w = (width + 63) / 64 * 64;
 		const UINT h = (height + 63) / 64 * 64;
 

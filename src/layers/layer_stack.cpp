@@ -77,7 +77,7 @@ namespace yurba::html::render
 		ctx.pop_clips(0);
 		if(empty(area)) area = {0, 0, 1, 1};
 
-		const UINT max = draw::device::get().max_bitmap_size();
+		const UINT max = drawing_device().max_bitmap_size();
 		draw_context::target t;
 		t.x = area.left;
 		t.y = area.top;

@@ -15,6 +15,21 @@ namespace yurba::html::render
 	using Microsoft::WRL::ComPtr;
 	namespace draw = yurba::display::draw;
 
+	// the device this thread draws on: the process's, or the one in memory while a software_drawing lives on the thread
+	draw::device& drawing_device();
+
+	class software_drawing
+	{
+		public:
+			software_drawing();
+			~software_drawing();
+			software_drawing(const software_drawing&) = delete;
+			software_drawing& operator=(const software_drawing&) = delete;
+
+		private:
+			bool m_before;
+	};
+
 	inline draw::color color(const html::web_color& c, float alpha = 1.0f)
 	{
 		return {c.red / 255.0f, c.green / 255.0f, c.blue / 255.0f, c.alpha / 255.0f * alpha};

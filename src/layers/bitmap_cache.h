@@ -42,7 +42,7 @@ namespace yurba::html::render
 	void trim_cache(Map& cache, ULONGLONG idle_ms)
 	{
 		const ULONGLONG now = GetTickCount64();
-		const uint64_t generation = draw::device::get().generation();
+		const uint64_t generation = drawing_device().generation();
 
 		std::erase_if(cache, [&](const auto& e)
 		              { return now - e.second.used > idle_ms || (e.second.bitmap && e.second.generation != generation); });

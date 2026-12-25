@@ -119,6 +119,11 @@ namespace yurba::html::render
 		if(ctx && handle && text) paint_text_stroke(*ctx, m_parts->clips, text, handle, color, static_cast<float>(width), pos);
 	}
 
+	void container::draw_text_line(html::uint_ptr hdc, const html::text_line& line)
+	{
+		if(draw_context* ctx = painted_ctx_of(hdc)) paint_text_line(*ctx, m_parts->clips, line);
+	}
+
 	html::pixel_t container::pt_to_px(float pt) const
 	{
 		return {static_cast<float>(pt * get_screen_dpi() / 72.0)};

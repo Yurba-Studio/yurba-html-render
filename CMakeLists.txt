@@ -31,6 +31,7 @@ add_library(yurba-html-render STATIC
     src/images/image_cache.cpp
     src/images/image_decoder.cpp
     src/images/svg_image.cpp
+    src/images/svg_page.cpp
     src/layers/bitmap_pool.cpp
     src/layers/cached_layers.cpp
     src/layers/clip_stack.cpp

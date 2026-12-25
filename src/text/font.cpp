@@ -8,7 +8,7 @@
 namespace yurba::html::render
 {
 	font::font(font_context& ctx, const std::vector<font_source>& web_fonts, const std::vector<font_family_entry>& families, float size,
-	           int weight, bool italic, bool underline, bool strikeout, DWRITE_FONT_STRETCH stretch, double device_scale)
+	           int weight, bool italic, DWRITE_FONT_STRETCH stretch, double device_scale)
 		: m_ctx(ctx),
 		  m_family(families.empty() ? std::wstring(L"Times New Roman") : families[0].name),
 		  m_size(size),
@@ -16,8 +16,6 @@ namespace yurba::html::render
 		  m_weight(static_cast<DWRITE_FONT_WEIGHT>(std::clamp(weight, 1, 999))),
 		  m_style(italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL),
 		  m_stretch(stretch),
-		  m_underline(underline),
-		  m_strikeout(strikeout),
 		  m_primary_order(families.empty() ? INT_MAX : families[0].order)
 	{
 		m_primary = ctx.system_face(m_family, m_weight, m_style, m_stretch);
@@ -163,10 +161,7 @@ namespace yurba::html::render
 			m_metrics.ch_width = gm.advanceWidth * scale;
 		}
 
-		m_metrics.underline_position = -dm.underlinePosition * scale;
-		m_metrics.underline_thickness = std::max(1.0, dm.underlineThickness * scale);
-		m_metrics.strike_position = dm.strikethroughPosition * scale;
-		m_metrics.strike_thickness = std::max(1.0, dm.strikethroughThickness * scale);
+		m_metrics.underline_thickness = dm.underlineThickness * scale;
 	}
 
 	// without any face

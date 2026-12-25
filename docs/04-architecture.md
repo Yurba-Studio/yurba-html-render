@@ -25,7 +25,7 @@ targets and clips pushed on it, and per-frame state.
 | `paint/` | `draw_context`, backgrounds and gradients, borders, box shadows, images and `border-image`, text, path building |
 | `layers/` | The clip stack, groups and filters (`layer_stack`), cached layers, kept filter results, the pool of group bitmaps |
 | `canvas/` | `<canvas>` 2D: `canvas.cpp` (a canvas, its state and the choice of the command), `canvas_path`, `canvas_paint` (fill, stroke, shadows, images), `canvas_text`, `canvas_pixels`; `canvas_set`: a container's canvases |
-| `images/` | Images and their GPU copies, the decoder, SVG |
+| `images/` | Images and their GPU copies, the decoder, SVG; `svg_page`: an SVG file with HTML in it (`<foreignObject>`), laid out and drawn as a page in memory |
 | `tiles/` | Damage and the choice of what to redraw, the raster thread |
 | `print/` | `print.cpp`: pages and sheets; `printer.cpp`: the print spooler |
 

@@ -70,7 +70,7 @@ namespace yurba::html::render
 		const double w = std::ceil(x + static_cast<float>(bounds.width) * scale - left);
 		const double h = std::ceil(y + static_cast<float>(bounds.height) * scale - top);
 
-		const UINT max = draw::device::get().max_bitmap_size();
+		const UINT max = drawing_device().max_bitmap_size();
 		if(w < 1 || h < 1 || w > max || h > max || w * h > static_cast<double>(k_max_pixels)) return html::layer_cache_none;
 
 		const UINT width = static_cast<UINT>(w);

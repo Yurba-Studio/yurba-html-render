@@ -53,7 +53,7 @@ namespace yurba::html::render
 			// tags cached GPU resources; when lost(), nothing made now is kept
 			uint64_t generation() const { return m_generation; }
 
-			bool lost() const { return m_generation != draw::device::get().generation(); }
+			bool lost() const { return m_generation != drawing_device().generation(); }
 
 			bool over_opaque_fill(const draw::rect& device_rect) const;
 

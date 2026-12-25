@@ -1,4 +1,5 @@
 #include "svg_image.h"
+#include "svg_page.h"
 #include <yurba/html/render/image_decoder.h>
 #include <yurba/svg/draw.h>
 #include <yurba/svg/svg.h>
@@ -35,6 +36,8 @@ namespace yurba::html::render
 				// an inline <svg>'s document is the element's too, under the element's lock (html::svg_picture)
 				std::shared_ptr<yurba::svg::Document> doc;
 				std::shared_ptr<std::mutex> doc_lock;
+				// a file with HTML in it: drawn instead of the document
+				std::optional<svg_page> page;
 				std::mutex lock;
 				// most recently used first
 				std::list<image_ptr> kept;
@@ -82,10 +85,16 @@ namespace yurba::html::render
 			if(width <= 0 || height <= 0 || static_cast<uint64_t>(width) * height > k_max_rendered_pixels) return nullptr;
 
 			image_ptr img;
+			if(page)
+			{
+				img = std::make_shared<image>(width, height);
+				if(!page->paint(img->pixels(), width, height)) img = nullptr;
+			}
+
 			try
 			{
 				std::lock_guard<std::mutex> doc_guard(*doc_lock);
-				img = image_of_bitmap(yurba::svg::renderToBitmap(*doc, width, height));
+				if(!img) img = image_of_bitmap(yurba::svg::renderToBitmap(*doc, width, height));
 			}
 			catch(const std::exception&)
 			{
@@ -116,6 +125,8 @@ namespace yurba::html::render
 		void svg_image::fill(uint32_t* pixels, int width, int height)
 		{
 			std::lock_guard<std::mutex> guard(lock);
+			if(page && page->paint(pixels, width, height)) return;
+
 			std::lock_guard<std::mutex> doc_guard(*doc_lock);
 			try
 			{
@@ -302,7 +313,7 @@ namespace yurba::html::render
 		// Drawn as shapes unless there are too many: then there is no bitmap, unless something asks for the pixels (a repeated
 		// background, a border image, a canvas). The document is not used without doc_lock.
 		image_ptr image_of_document(std::shared_ptr<yurba::svg::Document> doc, std::shared_ptr<std::mutex> doc_lock, double width,
-		                            double height, bool ratio_only)
+		                            double height, bool ratio_only, std::optional<svg_page> page)
 		{
 			const int w = static_cast<int>(width);
 			const int h = static_cast<int>(height);
@@ -310,8 +321,10 @@ namespace yurba::html::render
 			auto vector = std::make_shared<svg_image>();
 			vector->doc = std::move(doc);
 			vector->doc_lock = std::move(doc_lock);
+			vector->page = std::move(page);
 
 			image_ptr img;
+			if(!vector->page)
 			{
 				std::lock_guard<std::mutex> guard(*vector->doc_lock);
 				vector->record = record_of(*vector->doc);
@@ -340,11 +353,11 @@ namespace yurba::html::render
 
 		// within the largest size an image gets
 		image_ptr fitted_image(std::shared_ptr<yurba::svg::Document> doc, std::shared_ptr<std::mutex> doc_lock, double width, double height,
-		                       bool ratio_only)
+		                       bool ratio_only, std::optional<svg_page> page = {})
 		{
 			const double fit = std::min(1.0, k_max_image_side / std::max({1.0, width, height}));
 			return image_of_document(std::move(doc), std::move(doc_lock), std::max(1.0, std::round(width * fit)),
-			                         std::max(1.0, std::round(height * fit)), ratio_only);
+			                         std::max(1.0, std::round(height * fit)), ratio_only, std::move(page));
 		}
 	} // namespace
 
@@ -385,7 +398,11 @@ namespace yurba::html::render
 			height = 150;
 		}
 
-		return fitted_image(std::move(doc), std::make_shared<std::mutex>(), width, height, ratio_only);
+		std::optional<svg_page> page;
+		if(data.contains("foreignObject") && svg_page::needed(*doc))
+			page = svg_page{data, static_cast<float>(width), static_cast<float>(height)};
+
+		return fitted_image(std::move(doc), std::make_shared<std::mutex>(), width, height, ratio_only, std::move(page));
 	}
 
 	image_ptr svg_picture_image(const std::shared_ptr<html::svg_picture>& picture)

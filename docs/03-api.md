@@ -50,7 +50,7 @@ The device and the per-thread contexts are YurbaDisplay's `yurba::display::draw:
 | --- | --- |
 | `font_context(file_loader)` | DirectWrite collections of the system fonts and the documents' `@font-face` fonts, shared between containers by `std::shared_ptr`. `file_loader` is `bool(const std::string& url, std::string& sfnt)`, called on any thread; it must not hold a page, since fonts outlive pages. |
 | `font` | A font: the family list's web and system faces in list order, the standard font, then the system fallback. Measures, draws, gives ink bounds, outlines and shaped `glyph_text`. |
-| `glyph_text`, `glyph_run_data`, `text_lines` | Shaped text drawn without the font that shaped it: glyph runs, decorations, `draw` and `outline`. |
+| `glyph_text`, `glyph_run_data` | Shaped text drawn without the font that shaped it: glyph runs, `draw` and `outline`. |
 | `defer_web_fonts(&deferral)`, `deferred_web_fonts()`, `wait_web_fonts(ctx, urls, timeout_ms)` | Styling without waiting for web font files (see [Architecture](04-architecture.md#fonts-and-text)). |
 | `set_font_instance_cache(dir, max_bytes = 64 MB)`, `clear_font_instance_cache()` | Variable font instances kept on disk between runs; call before the first page. Clearing deletes the stored ones; fonts already made stay in use. |
 | `new_memory_loader()`, `memory_loader_add(loader, data)` | A DirectWrite loader of font files in memory that lets a file go once nothing uses it. |

@@ -56,6 +56,7 @@ namespace yurba::html::render
 			               const html::position& pos) override;
 			void draw_text_stroke(html::uint_ptr hdc, const char* text, html::uint_ptr handle, html::web_color color, html::pixel_t width,
 			                      const html::position& pos) override;
+			void draw_text_line(html::uint_ptr hdc, const html::text_line& line) override;
 			html::pixel_t pt_to_px(float pt) const override;
 			html::pixel_t get_default_font_size() const override;
 			const char* get_default_font_name() const override;
